@@ -8,15 +8,25 @@ st.title('Predicción de riesgo actuarial-Erick Obec Lainez-UTH-Computación en 
 
 @st.cache_resource
 def cargar_modelo():
-    pkl = 'kmeans_riesgo_actuarial.pkl' if os.path.exists('kmeans_riesgo_actuarial.pkl') else 'kmeans_riesgo_actuarial(2).pkl'
-    meta = 'model_metadata.json' if os.path.exists('model_metadata.json') else 'model_metadata(2).json'
-    
+  from sklearn.cluster import KMeans
+  from sklearn.compose import ColumnTransformer
+  from sklearn.pipeline import Pipeline
+  from sklearn.preprocessing import OneHotEncoder, StandardScaler
+
+  pkl = (  "kmeans_riesgo_actuarial.pkl"if os.path.exists("kmeans_riesgo_actuarial.pkl")else "kmeans_riesgo_actuarial(2).pkl" )
+  meta = ( "model_metadata.json"if os.path.exists("model_metadata.json")else "model_metadata(2).json")
+  with open(meta, encoding="utf-8") as f:
+    metadata = json.load(f)
+ try:
     modelo = joblib.load(pkl)
-
-    with open(meta, encoding='utf-8') as f:
-        metadata = json.load(f)
-
-    return modelo, metadata
+  except Exception:
+    df_base = cargar_base()
+    num_cols = ["age", "bmi", "children", "charges"]
+    cat_cols = ["sex", "smoker", "region"]
+    prep = ColumnTransformer([("num", StandardScaler(), num_cols),  ("cat", OneHotEncoder(handle_unknown="ignore"), cat_cols),])
+    modelo = Pipeline([("preprocessor", prep),("kmeans", KMeans(n_clusters=3, n_init=10, random_state=42)),])
+    modelo.fit(df_base[num_cols + cat_cols])
+  return modelo, metadata
 
 @st.cache_data
 def cargar_base():
