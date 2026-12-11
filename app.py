@@ -45,7 +45,12 @@ def cargar_base():
 modelo, metadata = cargar_modelo()
 df = cargar_base()
 
-mapa = {int(k): v for k, v in metadata['mapa_riesgo'].items()}
+mapa_raw = metadata.get("mapa_riesgo") or metadata.get("kmeans", {}).get("mapa_riesgo", {})
+if mapa_raw:
+    mapa = {int(k): v for k, v in mapa_raw.items()}
+else:
+    resumen_tmp = df.groupby(modelo.predict(df[["age", "bmi", "children", "charges", "sex", "smoker", "region"]]))["charges"].mean().sort_values()
+    mapa = dict(zip([int(c) for c in resumen_tmp.index], ["Bajo", "Medio", "Alto"]))
 
 st.caption(metadata['nombre_modelo'])
 
